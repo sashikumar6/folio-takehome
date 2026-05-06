@@ -13,14 +13,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($title === '' || $body === '') {
         $error = 'Title and body are required.';
     } else {
-        $slug = generate_slug();
-
-        $stmt = db()->prepare('
-            INSERT INTO documents (title, body, created_by, slug)
-            VALUES (?, ?, ?, ?)
-        ');
-        $stmt->execute([$title, $body, $staff['id'], $slug]);
-        $docId = (int) db()->lastInsertId();
+        // Retry on slug collision — extremely unlikely with 2.2B combinations
+        // but handled correctly per the UNIQUE constraint on the slug column
+        $inserted = false;
+        while (!$inserted) {
+            try {
+                $slug = generate_slug();
+                $stmt = db()->prepare('
+                    INSERT INTO documents (title, body, created_by, slug)
+                    VALUES (?, ?, ?, ?)
+                ');
+                $stmt->execute([$title, $body, $staff['id'], $slug]);
+                $docId = (int) db()->lastInsertId();
+                $inserted = true;
+            } catch (\PDOException $e) {
+                // Only retry on unique constraint violation
+                // Any other DB error should bubble up
+                if (strpos($e->getMessage(), 'UNIQUE constraint failed') === false) {
+                    throw $e;
+                }
+            }
+        }
 
         audit_log('create', 'document', $docId, [
             'title' => $title,
