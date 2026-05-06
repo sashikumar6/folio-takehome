@@ -6,7 +6,7 @@ require __DIR__ . '/../lib/layout.php';
 $token = $_GET['token'] ?? '';
 
 $stmt = db()->prepare('
-    SELECT d.*, s.recipient_email
+    SELECT d.*, s.recipient_email, s.publish_at
     FROM shares s
     JOIN documents d ON d.id = s.document_id
     WHERE s.token = ?
@@ -28,7 +28,8 @@ if (!$doc) {
 }
 
 // Scheduled publishing gate
-// If publish_at is set and still in the future, block access
+// If publish_at is set on the share and still in the future, block access
+// publish_at lives on the share — each recipient can have a different publish time
 if (!empty($doc['publish_at']) && $doc['publish_at'] > date('Y-m-d H:i:s')) {
     render_header('Not yet available');
     ?>

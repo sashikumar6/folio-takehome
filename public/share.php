@@ -38,23 +38,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $token = random_token();
 
         $stmt = db()->prepare('
-            UPDATE documents SET publish_at = ? WHERE id = ?
+            INSERT INTO shares (document_id, token, recipient_email, publish_at)
+            VALUES (?, ?, ?, ?)
         ');
-        $stmt->execute([$publishAtStored, $doc['id']]);
+        $stmt->execute([$doc['id'], $token, $email, $publishAtStored]);
+        $shareId = (int) db()->lastInsertId();
 
-        // Log scheduling change explicitly on the document
         if ($publishAtStored !== null) {
-            audit_log('schedule', 'document', $doc['id'], [
+            audit_log('schedule', 'share', $shareId, [
                 'publish_at' => $publishAtStored,
             ]);
         }
-
-        $stmt = db()->prepare('
-            INSERT INTO shares (document_id, token, recipient_email)
-            VALUES (?, ?, ?)
-        ');
-        $stmt->execute([$doc['id'], $token, $email]);
-        $shareId = (int) db()->lastInsertId();
 
         audit_log('create', 'share', $shareId, [
             'document_id' => $doc['id'],

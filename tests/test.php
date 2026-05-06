@@ -82,27 +82,26 @@ test('title search returns no results for non-matching term', function () {
 });
 
 // Feature 1: Scheduled publishing
-test('document with future publish_at is not visible to recipient', function () {
+test('share with future publish_at blocks recipient access', function () {
     $futureDate = date('Y-m-d H:i:s', strtotime('+1 hour'));
 
     $stmt = db()->prepare('
-        INSERT INTO documents (title, body, created_by, slug, publish_at)
-        VALUES (?, ?, 1, ?, ?)
+        INSERT INTO documents (title, body, created_by, slug)
+        VALUES (?, ?, 1, ?)
     ');
-    $stmt->execute(['Scheduled Doc', 'body', generate_slug(), $futureDate]);
+    $stmt->execute(['Scheduled Doc', 'body', generate_slug()]);
     $docId = (int) db()->lastInsertId();
 
     $token = random_token();
     $stmt = db()->prepare('
-        INSERT INTO shares (document_id, token, recipient_email)
-        VALUES (?, ?, ?)
+        INSERT INTO shares (document_id, token, recipient_email, publish_at)
+        VALUES (?, ?, ?, ?)
     ');
-    $stmt->execute([$docId, $token, 'test@example.com']);
+    $stmt->execute([$docId, $token, 'test@example.com', $futureDate]);
 
     $stmt = db()->prepare('
-        SELECT d.publish_at
+        SELECT s.publish_at
         FROM shares s
-        JOIN documents d ON d.id = s.document_id
         WHERE s.token = ?
     ');
     $stmt->execute([$token]);
@@ -115,13 +114,16 @@ test('document with future publish_at is not visible to recipient', function () 
     );
 });
 
-test('document with no publish_at is immediately visible', function () {
+test('share with no publish_at is immediately visible', function () {
     $stmt = db()->prepare('
-        SELECT publish_at FROM documents WHERE title = ?
+        SELECT s.publish_at
+        FROM shares s
+        JOIN documents d ON d.id = s.document_id
+        WHERE d.title = ?
     ');
     $stmt->execute(['Welcome Packet']);
     $row = $stmt->fetch();
-    assert_true($row['publish_at'] === null, 'publish_at should be null for immediate doc');
+    assert_true($row['publish_at'] === null, 'publish_at should be null for immediate share');
 });
 
 echo "\n{$pass} passed, {$fail} failed.\n";
