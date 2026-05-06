@@ -2,7 +2,8 @@
 
 date_default_timezone_set('America/Chicago');
 
-function db(): PDO {
+function db(): PDO
+{
     static $pdo = null;
     if ($pdo === null) {
         $path = __DIR__ . '/../db.sqlite';
@@ -14,7 +15,8 @@ function db(): PDO {
     return $pdo;
 }
 
-function current_staff(): array {
+function current_staff(): array
+{
     $stmt = db()->prepare('SELECT * FROM staff WHERE id = 1');
     $stmt->execute();
     $row = $stmt->fetch();
@@ -24,7 +26,8 @@ function current_staff(): array {
     return $row;
 }
 
-function audit_log(string $action, string $entity_type, int $entity_id, array $details = []): void {
+function audit_log(string $action, string $entity_type, int $entity_id, array $details = []): void
+{
     $staff = current_staff();
     $stmt = db()->prepare('
         INSERT INTO audit_log (staff_id, action, entity_type, entity_id, details)
@@ -39,10 +42,22 @@ function audit_log(string $action, string $entity_type, int $entity_id, array $d
     ]);
 }
 
-function random_token(int $bytes = 16): string {
+function random_token(int $bytes = 16): string
+{
     return bin2hex(random_bytes($bytes));
 }
 
-function h(string $s): string {
+function generate_slug(): string
+{
+    $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    $suffix = '';
+    for ($i = 0; $i < 6; $i++) {
+        $suffix .= $chars[random_int(0, strlen($chars) - 1)];
+    }
+    return 'FOLIO-' . $suffix;
+}
+
+function h(string $s): string
+{
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 }

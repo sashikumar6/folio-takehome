@@ -9,6 +9,8 @@ if (file_exists($dbPath)) {
 
 $pdo = db();
 $pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
+$pdo->exec(file_get_contents(__DIR__ . '/migrations/001_add_publish_at.sql'));
+$pdo->exec(file_get_contents(__DIR__ . '/migrations/002_add_slug.sql'));
 
 $pdo->exec("
     INSERT INTO staff (email, name) VALUES
@@ -16,12 +18,13 @@ $pdo->exec("
 ");
 
 $stmt = $pdo->prepare('
-    INSERT INTO documents (title, body, created_by)
-    VALUES (?, ?, 1)
+    INSERT INTO documents (title, body, created_by, slug)
+    VALUES (?, ?, 1, ?)
 ');
 $stmt->execute([
     'Welcome Packet',
     "Welcome to Folio!\n\nThis is the body of your welcome packet.",
+    generate_slug(),
 ]);
 $docId = (int) $pdo->lastInsertId();
 

@@ -27,6 +27,20 @@ if (!$doc) {
     exit;
 }
 
+// Scheduled publishing gate
+// If publish_at is set and still in the future, block access
+if (!empty($doc['publish_at']) && $doc['publish_at'] > date('Y-m-d H:i:s')) {
+    render_header('Not yet available');
+    ?>
+    <div class="centered-message">
+        <h1>Not yet available</h1>
+        <p>This document hasn't been published yet. Check back later.</p>
+    </div>
+    <?php
+    render_footer();
+    exit;
+}
+
 render_header($doc['title']);
 ?>
 
